@@ -34,44 +34,68 @@ Nhiệm vụ của bạn là tư vấn ngắn gọn, dễ hiểu, lịch sự v�
       parts: [{ text: msg.text }],
     }));
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
+    const payload = {
+      systemInstruction: {
+        parts: [{ text: systemPrompt }],
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 350,
+        thinkingConfig: {
+          thinkingBudget: 0,
         },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemPrompt }],
+      },
+    };
+
+    // Danh sách model ưu tiên (thử lần lượt nếu gặp 503/429/404)
+    const MODELS = [
+      'gemini-4-hydrogen',
+      'gemini-4-hydrogen', // Retry lại 1 lần nếu nghẽn mạng tức thời
+    ];
+
+    let lastError = null;
+    let lastStatus = 500;
+
+    for (let i = 0; i < MODELS.length; i++) {
+      const model = MODELS[i];
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
           },
-          contents,
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 350,
-            thinkingConfig: {
-              thinkingBudget: 0, // Tắt suy nghĩ ngầm -> trả lời gần như tức thì
-            },
-          },
-        }),
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        const reply =
+          data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+          'Xin lỗi anh/chị, hiện em chưa phản hồi được. Anh/chị thử hỏi lại giúp em nhé!';
+        return res.status(200).json({ reply, model });
       }
-    );
 
-    const data = await response.json();
+      lastError = data?.error?.message || 'Lỗi từ Gemini API';
+      lastStatus = response.status;
+      console.error(`Model ${model} lỗi (${response.status}):`, lastError);
 
-    if (!response.ok) {
-      console.error('Gemini API Error:', data);
-      return res.status(response.status).json({
-        error: data?.error?.message || 'Lỗi từ Gemini API',
-      });
+      // Nếu lỗi 503 (quá tải) hoặc 429 (chạm limit) thì nghỉ 1 giây rồi thử lại lượt tiếp theo
+      if ((response.status === 503 || response.status === 429) && i < MODELS.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        continue;
+      }
+
+      // Các lỗi khác (như sai API key) thì dừng luôn
+      break;
     }
 
-    const reply =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      'Xin lỗi anh/chị, hiện em chưa phản hồi được. Anh/chị thử hỏi lại giúp em nhé!';
-
-    return res.status(200).json({ reply });
+    return res.status(lastStatus).json({ error: lastError });
   } catch (error) {
     console.error('Server Error:', error);
     return res.status(500).json({ error: error.message || 'Lỗi kết nối máy chủ AI' });

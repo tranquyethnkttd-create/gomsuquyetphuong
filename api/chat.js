@@ -1,0 +1,69 @@
+export default async function handler(req, res) {
+  // Chỉ cho phép phương thức POST
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const { messages } = req.body;
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    return res.status(500).json({ error: 'Thiếu GEMINI_API_KEY trên Vercel' });
+  }
+
+  const systemPrompt = `
+Bạn là chuyên gia tư vấn phong thủy đồ thờ tâm huyết của "Cửa Hàng Gốm Sứ Quyết Phương" (gomsuquyetphuong.online).
+Nhiệm vụ của bạn là tư vấn ngắn gọn, dễ hiểu, lịch sự và chuẩn phong thủy Việt Nam:
+1. Tư vấn chọn men gốm sứ Bát Tràng hợp mệnh ngũ hành (Kim, Mộc, Thủy, Hỏa, Thổ) theo màu sắc tương sinh/tương hợp:
+   - Mệnh Kim: men trắng, men kem, men rạn cổ, dát vàng/vẽ vàng.
+   - Mệnh Mộc: men ngọc, men xanh rêu, men xanh lục, men lam.
+   - Mệnh Thủy: men lam, men xanh coban, men đen, men trắng.
+   - Mệnh Hỏa: men đỏ, men rạn vẽ vàng, men ngọc xanh (Mộc sinh Hỏa).
+   - Mệnh Thổ: men vàng, men nâu, men rạn giả cổ, men đắp nổi.
+2. Tư vấn cách bài trí bộ đồ thờ cơ bản (bát hương, đỉnh hạc, lọ hoa, mâm bồng, kỷ chén, đèn dầu/chân nến) và chọn kích thước phù hợp chiều dài bàn thờ (1m07, 1m27, 1m53, 1m75, 1m97, 2m17).
+3. Luôn xưng hô "em" và gọi khách là "anh/chị". Trả lời súc tích, chia ý rõ ràng bằng gạch đầu dòng, không viết quá dài dòng.
+4. Cuối câu trả lời, khéo léo mời anh/chị tham khảo các bộ đồ thờ tương ứng ngay trên website Gốm Sứ Quyết Phương.
+`;
+
+  // Chuyển đổi định dạng lịch sử chat sang chuẩn của Gemini API
+  const contents = (messages || []).map((msg) => ({
+    role: msg.role === 'user' ? 'user' : 'model',
+    parts: [{ text: msg.text }],
+  }));
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemPrompt }],
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 600,
+          },
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: data?.error?.message || 'Lỗi từ Gemini API',
+      });
+    }
+
+    const reply =
+      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      'Xin lỗi anh/chị, hiện em chưa phản hồi được. Anh/chị thử hỏi lại giúp em nhé!';
+
+    return res.status(200).json({ reply });
+  } catch (error) {
+    return res.status(500).json({ error: 'Lỗi kết nối máy chủ AI' });
+  }
+}

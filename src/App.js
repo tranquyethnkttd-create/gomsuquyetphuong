@@ -11,6 +11,7 @@ import CartDrawer from './components/CartDrawer';
 import CartPage from './components/CartPage';
 import AuthModal from './components/AuthModal';
 import UserProfilePage from './components/UserProfilePage';
+import FengShuiChat from './components/FengShuiChat';
 
 function App() {
   const [products, setProducts] = useState([]);
@@ -255,6 +256,7 @@ function App() {
       default: return <Badge bg="warning" text="dark">Chờ xử lý</Badge>;
     }
   };
+ 
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">
@@ -619,6 +621,8 @@ function App() {
 
       {/* Footer */}
       <Footer />
+      {/* Chat AI Phong Thủy */}
+      <FengShuiChat />
     </div>
   );
 }

@@ -99,49 +99,92 @@ export default function FengShuiChat() {
             aria-labelledby="zalo-contact-title"
             style={{
               position: 'relative',
-              width: 360,
-              maxWidth: '100%',
+              width: 430,
+              maxWidth: 'calc(100vw - 32px)',
               maxHeight: 'calc(100vh - 32px)',
               overflowY: 'auto',
-              padding: '28px 24px 24px',
-              borderRadius: 18,
-              backgroundColor: '#fff',
-              boxShadow: '0 12px 40px rgba(0,0,0,0.28)',
-              textAlign: 'center',
+              padding: 26,
+              border: '1px solid rgba(109, 59, 30, 0.12)',
+              borderRadius: 24,
+              background: 'linear-gradient(180deg, #fff 0%, #fffdfa 100%)',
+              boxShadow: '0 24px 80px rgba(24, 16, 12, 0.3)',
             }}
           >
-            <button
-              type="button"
-              onClick={() => setIsZaloOpen(false)}
-              aria-label="Đóng mã QR Zalo"
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+              <div>
+                <div style={{ marginBottom: 6, color: '#a27a45', fontSize: 11, fontWeight: 700, letterSpacing: '0.12em' }}>
+                  KẾT NỐI TRỰC TIẾP
+                </div>
+                <h2 id="zalo-contact-title" style={{ margin: 0, color: '#3e2418', fontSize: 24, lineHeight: 1.25 }}>
+                  Liên hệ qua Zalo
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsZaloOpen(false)}
+                aria-label="Đóng mã QR Zalo"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flex: '0 0 36px',
+                  width: 36,
+                  height: 36,
+                  border: 0,
+                  borderRadius: '50%',
+                  backgroundColor: '#f5f1ed',
+                  color: '#6d3b1e',
+                  fontSize: 23,
+                  cursor: 'pointer',
+                }}
+              >
+                ×
+              </button>
+            </div>
+            <p style={{ margin: '10px 0 0', color: '#75665e', fontSize: 14, lineHeight: 1.5 }}>
+              Quét mã bằng ứng dụng Zalo để kết bạn và nhận tư vấn nhanh.
+            </p>
+            <div
               style={{
-                position: 'absolute',
-                top: 10,
-                right: 12,
-                border: 0,
-                background: 'transparent',
-                color: '#666',
-                fontSize: 24,
-                cursor: 'pointer',
+                width: 'fit-content',
+                maxWidth: '100%',
+                margin: '18px auto 0',
+                padding: 9,
+                border: '1px solid #e3eaf5',
+                borderRadius: 20,
+                background: 'linear-gradient(135deg, #edf4ff, #f8faff)',
+                boxShadow: '0 8px 24px rgba(42, 87, 150, 0.08)',
               }}
             >
-              ×
-            </button>
-            <h2 id="zalo-contact-title" style={{ margin: '0 0 8px', color: '#173f8f', fontSize: 21 }}>
-              Liên hệ Zalo
-            </h2>
               <img
-                src="/images/zalo-qr.png"
+                src="/images/zalo-qr-card.png"
                 alt="Mã QR Zalo cá nhân của Mai Trần"
                 style={{
                   display: 'block',
-                  width: 300,
-                  maxWidth: '100%',
-                  maxHeight: 'calc(100vh - 180px)',
+                  width: 330,
+                  maxWidth: 'calc(100vw - 96px)',
+                  maxHeight: 'min(54vh, 480px)',
                   objectFit: 'contain',
-                  margin: '0 auto',
+                  borderRadius: 14,
                 }}
               />
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                marginTop: 16,
+                padding: '12px 14px',
+                borderRadius: 12,
+                backgroundColor: '#faf6f1',
+                color: '#705848',
+                fontSize: 13,
+              }}
+            >
+              <span style={{ color: '#a27a45', fontSize: 17 }} aria-hidden="true">⌁</span>
+              <span>Mở Zalo → Cá nhân → Quét mã QR</span>
+            </div>
           </div>
         </div>
       )}

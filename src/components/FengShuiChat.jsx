@@ -1,13 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 
 const QUICK_QUESTIONS = [
   'Mệnh Thủy hợp men đồ thờ màu gì?',
   'Bàn thờ 1m53 dùng bát hương phi bao nhiêu?',
   'Cách sắp xếp bộ đồ thờ gia tiên chuẩn?',
 ];
+const ZALO_CONTACT_URL = 'https://zalo.me/0913767574';
 
 export default function FengShuiChat() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isZaloOpen, setIsZaloOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([
@@ -22,6 +25,15 @@ export default function FengShuiChat() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (!isZaloOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setIsZaloOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [isZaloOpen]);
 
   const sendMessage = async (textToSend) => {
     const text = (textToSend || input).trim();
@@ -66,6 +78,87 @@ export default function FengShuiChat() {
 
   return (
     <div style={{ position: 'fixed', bottom: 20, right: 20, zIndex: 9999, fontFamily: 'sans-serif' }}>
+      {isZaloOpen && (
+        <div
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setIsZaloOpen(false);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 10000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            backgroundColor: 'rgba(0, 0, 0, 0.55)',
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="zalo-contact-title"
+            style={{
+              position: 'relative',
+              width: 360,
+              maxWidth: '100%',
+              padding: '28px 24px 24px',
+              borderRadius: 18,
+              backgroundColor: '#fff',
+              boxShadow: '0 12px 40px rgba(0,0,0,0.28)',
+              textAlign: 'center',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setIsZaloOpen(false)}
+              aria-label="Đóng mã QR Zalo"
+              style={{
+                position: 'absolute',
+                top: 10,
+                right: 12,
+                border: 0,
+                background: 'transparent',
+                color: '#666',
+                fontSize: 24,
+                cursor: 'pointer',
+              }}
+            >
+              ×
+            </button>
+            <h2 id="zalo-contact-title" style={{ margin: '0 0 8px', color: '#173f8f', fontSize: 21 }}>
+              Liên hệ Zalo
+            </h2>
+            <p style={{ margin: '0 0 18px', color: '#666', fontSize: 14 }}>
+              Quét mã để trò chuyện với Gốm Sứ Quyết Phương
+            </p>
+            <div style={{ display: 'inline-block', padding: 10, border: '1px solid #e8e8e8', borderRadius: 12 }}>
+              <QRCodeSVG value={ZALO_CONTACT_URL} size={220} level="M" />
+            </div>
+            <p style={{ margin: '16px 0 14px', color: '#333', fontWeight: 600 }}>
+              Zalo: 0913 767 574
+            </p>
+            <a
+              href={ZALO_CONTACT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-block',
+                padding: '10px 20px',
+                borderRadius: 8,
+                backgroundColor: '#0068ff',
+                color: '#fff',
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Mở Zalo
+            </a>
+          </div>
+        </div>
+      )}
+
       {isOpen && (
         <div
           style={{
@@ -220,38 +313,67 @@ export default function FengShuiChat() {
         </div>
       )}
 
-      {/* Nút bong bóng mở chat */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        type="button"
-        aria-label={isOpen ? 'Đóng tư vấn' : 'Tư vấn phong thủy AI'}
-        title={isOpen ? 'Đóng tư vấn' : 'Tư vấn phong thủy AI'}
-        style={{
-          backgroundColor: '#6d3b1e',
-          color: '#fff',
-          border: 'none',
-          borderRadius: '50%',
-          width: 56,
-          height: 56,
-          padding: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
-        }}
-      >
-        {isOpen ? (
-          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        ) : (
-          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12 }}>
+        <button
+          type="button"
+          onClick={() => setIsZaloOpen(true)}
+          aria-label="Mở mã QR liên hệ Zalo"
+          title="Liên hệ Zalo"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '10px 14px',
+            border: 'none',
+            borderRadius: 999,
+            backgroundColor: '#0068ff',
+            color: '#fff',
+            fontSize: 14,
+            fontWeight: 600,
+            cursor: 'pointer',
+            boxShadow: '0 4px 14px rgba(0,0,0,0.2)',
+          }}
+        >
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none">
             <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3.5A7.5 7.5 0 1 1 20 11.5Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
-        )}
-      </button>
+          Zalo liên hệ
+        </button>
+
+        {/* Nút bong bóng mở chat */}
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          type="button"
+          aria-label={isOpen ? 'Đóng tư vấn' : 'Tư vấn phong thủy AI'}
+          title={isOpen ? 'Đóng tư vấn' : 'Tư vấn phong thủy AI'}
+          style={{
+            backgroundColor: '#6d3b1e',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '50%',
+            width: 56,
+            height: 56,
+            padding: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
+          }}
+        >
+          {isOpen ? (
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3.5A7.5 7.5 0 1 1 20 11.5Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

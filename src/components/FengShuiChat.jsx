@@ -223,20 +223,34 @@ export default function FengShuiChat() {
       {/* Nút bong bóng mở chat */}
       <button
         onClick={() => setIsOpen(!isOpen)}
+        type="button"
+        aria-label={isOpen ? 'Đóng tư vấn' : 'Tư vấn phong thủy AI'}
+        title={isOpen ? 'Đóng tư vấn' : 'Tư vấn phong thủy AI'}
         style={{
-          float: 'right',
           backgroundColor: '#6d3b1e',
           color: '#fff',
           border: 'none',
-          borderRadius: 999,
-          padding: '12px 18px',
-          fontSize: 14,
-          fontWeight: 'bold',
+          borderRadius: '50%',
+          width: 56,
+          height: 56,
+          padding: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
           cursor: 'pointer',
           boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
         }}
       >
-        {isOpen ? 'Đóng tư vấn' : 'Tư vấn phong thủy AI'}
+        {isOpen ? (
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        ) : (
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3.5A7.5 7.5 0 1 1 20 11.5Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
+        )}
       </button>
     </div>
   );

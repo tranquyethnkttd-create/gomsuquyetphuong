@@ -8,16 +8,6 @@ function AuthModal({ show, onHide, onLoginSuccess }) {
     const [fullName, setFullName] = useState('');
     const [error, setError] = useState('');
 
-    // Lấy danh sách users đã đăng ký từ localStorage
-    const getUsersFromStorage = () => {
-        try {
-            const users = localStorage.getItem('registeredUsers');
-            return users ? JSON.parse(users) : [];
-        } catch (e) {
-            return [];
-        }
-    };
-
     // Hàm kiểm tra định dạng email bằng Regex
     const validateEmail = (email) => {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -37,45 +27,39 @@ function AuthModal({ show, onHide, onLoginSuccess }) {
         }
 
         if (isRegister) {
-            const currentUsers = getUsersFromStorage();
-            // --- LOGIC ĐĂNG KÝ ---
-
-            // 🎯 Check định dạng Email
             if (!validateEmail(trimmedUser)) {
                 setError('⚠️ Email không đúng định dạng! Vui lòng nhập dạng email (Ví dụ: abc@gmail.com)');
                 return;
             }
 
-            const existingUser = currentUsers.find(
-                (u) => u.username.toLowerCase() === trimmedUser.toLowerCase()
-            );
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: trimmedUser.toLowerCase(),
+                        password: trimmedPass,
+                        fullName: fullName.trim()
+                    })
+                });
+                const data = await res.json();
 
-            if (existingUser || trimmedUser.toLowerCase() === 'admin') {
-                setError('Tài khoản/Email này đã tồn tại, vui lòng chọn email khác!');
-                return;
+                if (!res.ok) {
+                    throw new Error(data.error || 'Không thể tạo tài khoản. Vui lòng thử lại.');
+                }
+
+                alert('🎉 Đăng ký tài khoản thành công! Hãy đăng nhập lại.');
+                setIsRegister(false);
+                setPassword('');
+            } catch (err) {
+                setError(err.message || 'Không thể tạo tài khoản. Vui lòng thử lại.');
             }
-
-            // Tạo user mới
-            const newUser = {
-                username: trimmedUser,
-                password: trimmedPass,
-                fullName: fullName.trim() || trimmedUser,
-                role: 'user'
-            };
-
-            // Lưu danh sách mới vào localStorage
-            const updatedUsers = [...currentUsers, newUser];
-            localStorage.setItem('registeredUsers', JSON.stringify(updatedUsers));
-
-            alert('🎉 Đăng ký tài khoản thành công! Hãy đăng nhập lại.');
-            setIsRegister(false); // Chuyển sang form đăng nhập
-            setPassword('');
         } else {
             try {
                 const res = await fetch('/api/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: trimmedUser, password: trimmedPass })
+                    body: JSON.stringify({ username: trimmedUser.toLowerCase(), password: trimmedPass })
                 });
                 const data = await res.json();
 

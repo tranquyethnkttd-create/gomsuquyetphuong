@@ -1,4 +1,5 @@
 const supabase = require('./_supabase');
+const { verifyPassword } = require('./_password');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -7,7 +8,12 @@ module.exports = async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const { username, password } = body;
+    const username = typeof body?.username === 'string' ? body.username.trim().toLowerCase() : '';
+    const password = typeof body?.password === 'string' ? body.password.trim() : '';
+
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Vui lòng nhập tài khoản và mật khẩu' });
+    }
 
     const { data: user, error } = await supabase
       .from('users')
@@ -15,7 +21,7 @@ module.exports = async function handler(req, res) {
       .eq('username', username)
       .single();
 
-    if (error || !user || user.password_hash !== password) {
+    if (error || !user || !(await verifyPassword(password, user.password_hash))) {
       return res.status(401).json({ error: 'Sai tài khoản hoặc mật khẩu' });
     }
 

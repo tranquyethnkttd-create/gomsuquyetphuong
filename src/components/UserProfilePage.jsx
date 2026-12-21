@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import { Container, Row, Col, Card, Nav, Form, Button, InputGroup, Modal } from 'react-bootstrap';
 
-function UserProfilePage({ currentUser, orders = [], onBackToHome, onUpdateUser }) {
+function UserProfilePage({ currentUser, orders = [], ordersError, onBackToHome, onUpdateUser }) {
     // State quản lý tab đang được chọn ở Sidebar ('profile' | 'orders' | 'address')
     const [activeTab, setActiveTab] = useState('profile');
 
     // State quản lý tab lọc đơn hàng ở bên phải ('all', 'pay', 'ship', v.v.)
     const [setOrderTab] = useState('all');
+    const userIds = [currentUser?.id, currentUser?.username]
+        .filter((userId) => userId !== undefined && userId !== null)
+        .map(String);
+    const userOrders = orders.filter((order) => order.userId != null && userIds.includes(String(order.userId)));
 
     const [userInfo, setUserInfo] = useState({
         username: currentUser?.username || currentUser?.email?.split('@')[0] || '',
@@ -184,40 +188,47 @@ function UserProfilePage({ currentUser, orders = [], onBackToHome, onUpdateUser 
                                     <Form.Control className="bg-light border-start-0" placeholder="Bạn có thể tìm kiếm theo Tên Shop, ID đơn hàng hoặc Tên Sản phẩm" />
                                 </InputGroup>
 
-                                {/* Khối đơn hàng mẫu */}
-                                <div className="border rounded p-3 mb-3 bg-white shadow-sm">
-                                    <div className="d-flex justify-content-between border-bottom pb-2 mb-3">
-                                        <span className="fw-bold text-danger">🏪 Gốm Sứ Quyết Phương</span>
-                                        <span className="text-danger fw-bold text-uppercase small">Đang xử lý</span>
-                                    </div>
+                                {ordersError ? (
+                                    <p className="text-center text-danger my-4" role="alert">{ordersError}</p>
+                                ) : userOrders.length === 0 ? (
+                                    <p className="text-center text-muted my-4">Bạn chưa có đơn hàng nào.</p>
+                                ) : userOrders.map((order) => (
+                                    <div key={order.id} className="border rounded p-3 mb-3 bg-white shadow-sm">
+                                        <div className="d-flex justify-content-between border-bottom pb-2 mb-3">
+                                            <span className="fw-bold text-danger">🏪 Gốm Sứ Quyết Phương · {order.id}</span>
+                                            <span className="text-danger fw-bold text-uppercase small">{order.status || 'Chờ xác nhận'}</span>
+                                        </div>
 
-                                    <div className="d-flex gap-3 align-items-center mb-3">
-                                        <img
-                                            src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?w=100"
-                                            alt="product"
-                                            style={{ width: '80px', height: '80px', objectFit: 'cover' }}
-                                            className="rounded border"
-                                        />
-                                        <div className="flex-grow-1">
-                                            <h6 className="mb-1 fw-bold">Bộ Đồ Thờ Men Rạn Hoa Sen Cao Cấp Bát Tràng</h6>
-                                            <p className="text-muted small mb-0">Phân loại: Dành cho Căn Hộ Chung Cư (Bộ 15 món)</p>
-                                            <small>x1</small>
-                                        </div>
-                                        <div className="text-end">
-                                            <span className="text-muted text-decoration-line-through small me-2">5.500.000 đ</span>
-                                            <span className="text-danger fw-bold fs-5">3.799.000 đ</span>
-                                        </div>
-                                    </div>
+                                        {(Array.isArray(order.items) ? order.items : []).map((item, index) => (
+                                            <div key={`${order.id}-${item.id || index}`} className="d-flex gap-3 align-items-center mb-3">
+                                                <img
+                                                    src={item.image || 'https://via.placeholder.com/80'}
+                                                    alt={item.name || 'Sản phẩm'}
+                                                    style={{ width: '80px', height: '80px', objectFit: 'cover' }}
+                                                    className="rounded border"
+                                                />
+                                                <div className="flex-grow-1">
+                                                    <h6 className="mb-1 fw-bold">{item.name || 'Sản phẩm'}</h6>
+                                                    <small>x{item.quantity || 1}</small>
+                                                </div>
+                                                <div className="text-end">
+                                                    <span className="text-danger fw-bold fs-5">
+                                                        {((Number(item.price) || 0) * (Number(item.quantity) || 1)).toLocaleString('vi-VN')} đ
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))}
 
-                                    <div className="border-top pt-3 d-flex justify-content-between align-items-center">
-                                        <span className="text-muted small">Tự động xử lý bởi hệ thống</span>
-                                        <div>
-                                            <span className="me-2">Thành tiền: <strong className="text-danger fs-4">3.799.000 đ</strong></span>
-                                            <Button variant="danger" className="ms-2 fw-semibold">Mua Lại</Button>
-                                            <Button variant="outline-secondary" className="ms-2">Liên Hệ Shop</Button>
+                                        <div className="border-top pt-3 d-flex justify-content-between align-items-center">
+                                            <span className="text-muted small">{order.createdAt || ''}</span>
+                                            <div>
+                                                <span className="me-2">Thành tiền: <strong className="text-danger fs-4">{(Number(order.totalAmount) || 0).toLocaleString('vi-VN')} đ</strong></span>
+                                                <Button variant="danger" className="ms-2 fw-semibold">Mua Lại</Button>
+                                                <Button variant="outline-secondary" className="ms-2">Liên Hệ Shop</Button>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
+                                ))}
                             </Card.Body>
                         </Card>
                     )}

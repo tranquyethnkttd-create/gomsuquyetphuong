@@ -24,7 +24,7 @@ function AuthModal({ show, onHide, onLoginSuccess }) {
         return emailRegex.test(email);
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
 
@@ -36,9 +36,8 @@ function AuthModal({ show, onHide, onLoginSuccess }) {
             return;
         }
 
-        const currentUsers = getUsersFromStorage();
-
         if (isRegister) {
+            const currentUsers = getUsersFromStorage();
             // --- LOGIC ĐĂNG KÝ ---
 
             // 🎯 Check định dạng Email
@@ -72,29 +71,28 @@ function AuthModal({ show, onHide, onLoginSuccess }) {
             setIsRegister(false); // Chuyển sang form đăng nhập
             setPassword('');
         } else {
-            // --- LOGIC ĐĂNG NHẬP ---
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: trimmedUser, password: trimmedPass })
+                });
+                const data = await res.json();
 
-            // 1. Kiểm tra tài khoản Admin mặc định
-            if (trimmedUser === 'admin' && trimmedPass === 'admin123') {
-                onLoginSuccess({ username: 'admin', fullName: 'Quản Trị Viên', role: 'admin' });
-                onHide();
-                return;
-            }
+                if (!res.ok) {
+                    throw new Error(data.error || 'Tài khoản hoặc mật khẩu không chính xác!');
+                }
+                if (!data.user) {
+                    throw new Error('Dữ liệu đăng nhập không hợp lệ');
+                }
 
-            // 2. Kiểm tra đối chiếu với danh sách user đã đăng ký
-            const foundUser = currentUsers.find(
-                (u) => u.username === trimmedUser && u.password === trimmedPass
-            );
-
-            if (foundUser) {
                 onLoginSuccess({
-                    username: foundUser.username,
-                    fullName: foundUser.fullName || foundUser.username,
-                    role: foundUser.role || 'user'
+                    ...data.user,
+                    fullName: data.user.fullName || data.user.username
                 });
                 onHide();
-            } else {
-                setError('❌ Tài khoản hoặc mật khẩu không chính xác!');
+            } catch (err) {
+                setError(err.message || 'Không thể đăng nhập. Vui lòng thử lại.');
             }
         }
     };

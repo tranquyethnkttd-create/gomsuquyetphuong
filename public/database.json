@@ -292,50 +292,6 @@
       "description": "Thân bình tròn đặn, miệng loe cổ thắt - chuẩn dáng hút và giữ tài lộc theo phong thủy Bát Tràng."
     }
   ],
-  "orders": [
-    {
-      "id": "NDGEY75nsrw"
-    },
-    {
-      "id": "dOID_Az0b0E",
-      "userId": "guest",
-      "customerName": "Dương Khánh Ly",
-      "phone": "0333212006",
-      "address": "Trường Đạu Học FPT",
-      "items": [
-        {
-          "id": "DT003",
-          "name": "Bộ Đồ Thờ Men Rạn Cổ Họa Tiết Hoa Sen Tam Bát Hương",
-          "category": "Đồ thờ cúng",
-          "price": 8900000,
-          "image": "/images/dotho2.jpg",
-          "description": "Bộ đồ thờ 3 bát hương men rạn giả cổ sang trọng. Họa tiết Hoa Sen thanh cao mang lại sự thanh tịnh, bình an cho gia đạo.",
-          "featured": true,
-          "inStock": true,
-          "details": {
-            "material": "Gốm sứ men rạn đắp nổi Bát Tràng",
-            "craftsmanship": "Nung nhiệt độ cao 1300°C",
-            "suitableFor": "Bàn thờ Gia tiên kích thước 1m53 - 1m75"
-          },
-          "itemsIncluded": [
-            "3 Bát hương men rạn cổ",
-            "2 Lọ hoa dáng củ tỏi",
-            "3 Mâm bồng",
-            "1 Kỷ ngai 5 chén",
-            "3 Choé thờ",
-            "1 Bộ ấm chén cúng",
-            "2 Đèn dầu giả cổ",
-            "2 Cặp bát cúng",
-            "1 Ống hương",
-            "2 Cốc nước cúng"
-          ],
-          "quantity": 1
-        }
-      ],
-      "totalAmount": 8900000,
-      "status": "Đã xác nhận",
-      "createdAt": "22:09:26 28/7/2026"
-    }
-  ],
+  "orders": [],
   "$schema": "./node_modules/json-server/schema.json"
 }

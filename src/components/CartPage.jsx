@@ -17,81 +17,74 @@ function CartPage({ cart, removeFromCart, updateCartQuantity, setCart, onBackToH
 
   const totalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-  // 🎯 XỬ LÝ ĐẶT HÀNG & LƯU ĐƠN HÀNG VÀO LOCALSTORAGE + GỬI EMAIL
-  const handleCheckoutSubmit = (e) => {
+  // Xử lý đặt hàng qua API rồi gửi email thông báo
+  const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
 
-    // 📦 1. TẠO ĐỐI TƯỢNG ĐƠN HÀNG MỚI ĐỂ LƯU VÀO LOCALSTORAGE CHO ADMIN
     const newOrder = {
-      id: 'DH' + Date.now().toString().slice(-6), // Mã đơn ví dụ: DH382910
+      id: 'DH' + Date.now().toString().slice(-6),
+      userId: currentUser?.id || currentUser?.username || 'guest',
       customerName: formData.name,
       phone: formData.phone,
       address: formData.address,
       note: formData.note || 'Không có ghi chú',
-      items: cart, // Danh sách các sản phẩm khách mua
+      items: cart,
       totalAmount: totalAmount,
       paymentMethod: formData.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : 'Chuyển khoản ngân hàng',
-      status: 'Chờ xử lý', // Trạng thái mặc định để Admin lọc
+      status: 'Chờ xử lý',
       createdAt: new Date().toLocaleString('vi-VN')
     };
 
-    // 💾 2. LƯU ĐƠN HÀNG VÀO LOCALSTORAGE
     try {
-      const existingOrders = JSON.parse(localStorage.getItem('orders')) || [];
-      const updatedOrders = [newOrder, ...existingOrders];
-      localStorage.setItem('orders', JSON.stringify(updatedOrders));
-    } catch (error) {
-      console.error('Lỗi khi lưu đơn hàng vào localStorage:', error);
-    }
-
-    // 📧 3. Chuẩn bị chuỗi sản phẩm & tham số gửi EmailJS
-    const orderItemsString = cart
-      .map(
-        (item, index) =>
-          `${index + 1}. ${item.name} | SL: x${item.quantity} | Giá: ${(item.price * item.quantity).toLocaleString('vi-VN')} VNĐ`
-      )
-      .join('\n');
-
-    const templateParams = {
-      customer_name: formData.name,
-      customer_phone: formData.phone,
-      customer_address: formData.address,
-      customer_note: formData.note || 'Không có ghi chú',
-      order_items: orderItemsString,
-      total_price: totalAmount.toLocaleString('vi-VN'),
-      payment_method: formData.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : 'Chuyển khoản ngân hàng'
-    };
-
-    // 📨 4. Gửi Email thông báo về Gmail Admin
-    emailjs
-      .send(
-        'service_0noctvj',
-        'template_c0gxu8f',
-        templateParams,
-        'ifaW1y2UMrGwhsABD'
-      )
-      .then(
-        (response) => {
-          console.log('Gửi email thông báo đơn hàng thành công!', response.status, response.text);
-          alert('🎉 Đặt hàng thành công! Đơn hàng của ông đã được ghi nhận.');
-
-          // Reset giỏ hàng và đóng Modal
-          setCart([]);
-          setShowCheckoutModal(false);
-          onBackToHome();
-        },
-        (error) => {
-          console.error('Lỗi khi gửi email:', error);
-          alert('🎉 Đặt hàng thành công! Đơn hàng đã được ghi nhận hệ thống.');
-          setCart([]);
-          setShowCheckoutModal(false);
-          onBackToHome();
-        }
-      )
-      .finally(() => {
-        setIsSubmitting(false);
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newOrder)
       });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Không thể lưu đơn hàng');
+
+      const orderItemsString = cart
+        .map(
+          (item, index) =>
+            `${index + 1}. ${item.name} | SL: x${item.quantity} | Giá: ${(item.price * item.quantity).toLocaleString('vi-VN')} VNĐ`
+        )
+        .join('\n');
+
+      const templateParams = {
+        customer_name: formData.name,
+        customer_phone: formData.phone,
+        customer_address: formData.address,
+        customer_note: formData.note || 'Không có ghi chú',
+        order_items: orderItemsString,
+        total_price: totalAmount.toLocaleString('vi-VN'),
+        payment_method: formData.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : 'Chuyển khoản ngân hàng'
+      };
+
+      try {
+        const response = await emailjs.send(
+          'service_0noctvj',
+          'template_c0gxu8f',
+          templateParams,
+          'ifaW1y2UMrGwhsABD'
+        );
+        console.log('Gửi email thông báo đơn hàng thành công!', response.status, response.text);
+      } catch (error) {
+        console.error('Lỗi khi gửi email:', error);
+      }
+
+      alert('🎉 Đặt hàng thành công! Đơn hàng đã được ghi nhận hệ thống.');
+      setCart([]);
+      setShowCheckoutModal(false);
+      onBackToHome();
+    } catch (error) {
+      console.error('Lỗi khi lưu đơn hàng:', error);
+      alert(error.message || 'Không thể đặt hàng. Vui lòng thử lại.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

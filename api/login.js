@@ -1,0 +1,28 @@
+const supabase = require('./_supabase');
+
+module.exports = async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    const { username, password } = body;
+
+    const { data: user, error } = await supabase
+      .from('users')
+      .select('id, username, password_hash, role')
+      .eq('username', username)
+      .single();
+
+    if (error || !user || user.password_hash !== password) {
+      return res.status(401).json({ error: 'Sai tài khoản hoặc mật khẩu' });
+    }
+
+    return res.status(200).json({
+      user: { id: user.id, username: user.username, role: user.role },
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};

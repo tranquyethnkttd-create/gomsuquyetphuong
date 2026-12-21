@@ -27,6 +27,7 @@ function App() {
 
   // State danh sách đơn hàng cho Admin quản lý
   const [orders, setOrders] = useState([]);
+  const [ordersError, setOrdersError] = useState('');
   const [orderFilterStatus, setOrderFilterStatus] = useState('Tất cả');
 
   // State Modal Thêm/Sửa sản phẩm cho Admin
@@ -58,17 +59,17 @@ function App() {
   const [isAdminView, setIsAdminView] = useState(false);
   const [isUserPage, setIsUserPage] = useState(false);
 
-  // Tải danh sách sản phẩm từ database.json
+  // Tải danh sách sản phẩm từ API
   useEffect(() => {
     setLoading(true);
-    fetch('/database.json')
+    fetch('/api/products')
       .then(res => {
-        if (!res.ok) throw new Error('Không thể tải dữ liệu từ database.json');
+        if (!res.ok) throw new Error('Không thể tải danh sách sản phẩm');
         return res.json();
       })
-      .then(data => {
-        const productList = Array.isArray(data) ? data : (data.products || []);
-        setProducts(productList);
+      .then(products => {
+        if (!Array.isArray(products)) throw new Error('Dữ liệu sản phẩm không hợp lệ');
+        setProducts(products);
         setLoading(false);
       })
       .catch(err => {
@@ -78,39 +79,27 @@ function App() {
       });
   }, []);
 
-  // 🎯 TẢI DANH SÁCH ĐƠN HÀNG TỪ LOCALSTORAGE (VỚI FALLBACK KHI ADMIN XEM)
-  const fetchOrders = () => {
+  // Tải danh sách đơn hàng từ API
+  const fetchOrders = async () => {
+    setOrdersError('');
     try {
-      const localOrders = JSON.parse(localStorage.getItem('orders'));
-      if (localOrders && Array.isArray(localOrders) && localOrders.length > 0) {
-        setOrders(localOrders);
-        return;
-      }
-    } catch (e) {
-      console.error('Lỗi đọc orders từ localStorage:', e);
+      const res = await fetch('/api/orders');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Không thể tải danh sách đơn hàng');
+      if (!Array.isArray(data)) throw new Error('Dữ liệu đơn hàng không hợp lệ');
+      setOrders(data);
+    } catch (err) {
+      console.error('Lỗi khi tải danh sách đơn hàng:', err);
+      setOrders([]);
+      setOrdersError(err.message || 'Không thể tải danh sách đơn hàng');
     }
-
-    // Nếu localStorage trống, thử lấy từ json-server làm dự phòng
-    fetch('http://localhost:3001/orders')
-      .then(res => res.json())
-      .then(data => {
-        const fetchedOrders = Array.isArray(data) ? data : [];
-        setOrders(fetchedOrders);
-        if (fetchedOrders.length > 0) {
-          localStorage.setItem('orders', JSON.stringify(fetchedOrders));
-        }
-      })
-      .catch(err => {
-        console.error('Chưa thể lấy danh sách đơn hàng từ json-server:', err);
-        setOrders([]);
-      });
   };
 
   useEffect(() => {
-    if (isAdminView) {
+    if (isAdminView || isUserPage) {
       fetchOrders();
     }
-  }, [isAdminView]);
+  }, [isAdminView, isUserPage]);
 
   // Hàm chuyển sang trang Admin an toàn
   const handleGoToAdmin = () => {
@@ -120,21 +109,21 @@ function App() {
     setIsAdminView(true);
   };
 
-  // 🎯 CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG & LƯU VÀO LOCALSTORAGE (ADMIN)
-  const handleUpdateOrderStatus = (orderId, newStatus) => {
-    setOrders(prev => {
-      const updatedOrders = prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o);
-      // Đồng bộ lại vào localStorage
-      localStorage.setItem('orders', JSON.stringify(updatedOrders));
-      return updatedOrders;
-    });
-
-    // Cập nhật thử lên json-server (nếu có dùng backend)
-    fetch(`http://localhost:3001/orders/${orderId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus })
-    }).catch(() => { });
+  // Cập nhật trạng thái đơn hàng trong database
+  const handleUpdateOrderStatus = async (orderId, newStatus) => {
+    try {
+      const res = await fetch(`/api/orders?id=${encodeURIComponent(orderId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Không thể cập nhật trạng thái đơn hàng');
+      setOrders(prev => prev.map(order => order.id === orderId ? data : order));
+    } catch (err) {
+      console.error('Lỗi khi cập nhật trạng thái đơn hàng:', err);
+      alert(err.message || 'Không thể cập nhật trạng thái đơn hàng. Vui lòng thử lại.');
+    }
   };
 
   // Mở Modal Thêm/Sửa sản phẩm
@@ -300,12 +289,14 @@ function App() {
           /* 2. TRANG USER PROFILE */
           <UserProfilePage
             currentUser={currentUser}
-            orders={cart}
+            orders={orders}
+            ordersError={ordersError}
             onBackToHome={() => setIsUserPage(false)}
           />
         ) : isAdminView ? (
           /* 3. TRANG ADMIN: QUẢN LÝ ĐƠN HÀNG & SẢN PHẨM */
           <div className="d-flex flex-column gap-4">
+            {ordersError && <div className="alert alert-danger mb-0" role="alert">{ordersError}</div>}
             {/* QUẢN LÝ ĐƠN HÀNG SHIP */}
             <div className="bg-white p-4 rounded shadow-sm">
               <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
@@ -542,6 +533,7 @@ function App() {
         cart={cart}
         removeFromCart={removeFromCart}
         setCart={setCart}
+        currentUser={currentUser}
       />
 
       {/* Modal Đăng nhập / Đăng ký */}

@@ -1,7 +1,40 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Offcanvas, ListGroup, Button } from 'react-bootstrap';
 
-function CartDrawer({ showCart, setShowCart, cart, removeFromCart, setCart }) {
+function CartDrawer({ showCart, setShowCart, cart, removeFromCart, setCart, currentUser }) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleCheckout = async () => {
+    if (isSubmitting || cart.length === 0) return;
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: currentUser?.id || currentUser?.username || 'guest',
+          customerName: currentUser?.fullName || currentUser?.username || 'Khách hàng',
+          items: cart,
+          totalAmount: cart.reduce((total, item) => total + item.price * item.quantity, 0),
+          status: 'Chờ xử lý',
+          createdAt: new Date().toLocaleString('vi-VN')
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Không thể lưu đơn hàng');
+
+      alert('Cảm ơn bạn đã đặt hàng! Quyết Phương sẽ liên hệ theo hotline 0835.484.555');
+      setCart([]);
+      setShowCart(false);
+    } catch (error) {
+      console.error('Lỗi khi lưu đơn hàng:', error);
+      alert(error.message || 'Không thể đặt hàng. Vui lòng thử lại.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <Offcanvas show={showCart} onHide={() => setShowCart(false)} placement="end">
       <Offcanvas.Header closeButton className="bg-danger text-white">
@@ -27,13 +60,10 @@ function CartDrawer({ showCart, setShowCart, cart, removeFromCart, setCart }) {
               variant="danger"
               size="lg"
               className="w-100 mt-3"
-              onClick={() => {
-                alert('Cảm ơn bạn đã đặt hàng! Quyết Phương sẽ liên hệ theo hotline 0835.484.555');
-                setCart([]);
-                setShowCart(false);
-              }}
+              onClick={handleCheckout}
+              disabled={isSubmitting}
             >
-              Thanh toán ngay
+              {isSubmitting ? 'Đang gửi đơn...' : 'Thanh toán ngay'}
             </Button>
           </>
         )}

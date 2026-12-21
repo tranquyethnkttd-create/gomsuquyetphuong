@@ -27,8 +27,9 @@ Nhiệm vụ của bạn là tư vấn ngắn gọn, dễ hiểu, lịch sự v�
 4. Cuối câu trả lời, khéo léo mời anh/chị tham khảo các bộ đồ thờ tương ứng ngay trên website Gốm Sứ Quyết Phương.
 `;
 
-    // Chuyển đổi định dạng lịch sử chat sang chuẩn của Gemini API
-    const contents = (messages || []).map((msg) => ({
+    // Chỉ lấy 6 tin nhắn gần nhất để AI đọc và phản hồi nhanh hơn
+    const recentMessages = (messages || []).slice(-6);
+    const contents = recentMessages.map((msg) => ({
       role: msg.role === 'user' ? 'user' : 'model',
       parts: [{ text: msg.text }],
     }));
@@ -48,7 +49,10 @@ Nhiệm vụ của bạn là tư vấn ngắn gọn, dễ hiểu, lịch sự v�
           contents,
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 600,
+            maxOutputTokens: 350,
+            thinkingConfig: {
+              thinkingBudget: 0, // Tắt suy nghĩ ngầm -> trả lời gần như tức thì
+            },
           },
         }),
       }

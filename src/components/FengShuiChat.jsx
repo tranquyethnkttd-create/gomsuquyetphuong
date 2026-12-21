@@ -1,12 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 
 const QUICK_QUESTIONS = [
   'Mệnh Thủy hợp men đồ thờ màu gì?',
   'Bàn thờ 1m53 dùng bát hương phi bao nhiêu?',
   'Cách sắp xếp bộ đồ thờ gia tiên chuẩn?',
 ];
-const ZALO_CONTACT_URL = 'https://zalo.me/0913767574';
 
 export default function FengShuiChat() {
   const [isOpen, setIsOpen] = useState(false);
@@ -103,6 +101,8 @@ export default function FengShuiChat() {
               position: 'relative',
               width: 360,
               maxWidth: '100%',
+              maxHeight: 'calc(100vh - 32px)',
+              overflowY: 'auto',
               padding: '28px 24px 24px',
               borderRadius: 18,
               backgroundColor: '#fff',
@@ -130,31 +130,18 @@ export default function FengShuiChat() {
             <h2 id="zalo-contact-title" style={{ margin: '0 0 8px', color: '#173f8f', fontSize: 21 }}>
               Liên hệ Zalo
             </h2>
-            <p style={{ margin: '0 0 18px', color: '#666', fontSize: 14 }}>
-              Quét mã để trò chuyện với Gốm Sứ Quyết Phương
-            </p>
-            <div style={{ display: 'inline-block', padding: 10, border: '1px solid #e8e8e8', borderRadius: 12 }}>
-              <QRCodeSVG value={ZALO_CONTACT_URL} size={220} level="M" />
-            </div>
-            <p style={{ margin: '16px 0 14px', color: '#333', fontWeight: 600 }}>
-              Zalo: 0913 767 574
-            </p>
-            <a
-              href={ZALO_CONTACT_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'inline-block',
-                padding: '10px 20px',
-                borderRadius: 8,
-                backgroundColor: '#0068ff',
-                color: '#fff',
-                fontWeight: 600,
-                textDecoration: 'none',
-              }}
-            >
-              Mở Zalo
-            </a>
+              <img
+                src="/images/zalo-qr.png"
+                alt="Mã QR Zalo cá nhân của Mai Trần"
+                style={{
+                  display: 'block',
+                  width: 300,
+                  maxWidth: '100%',
+                  maxHeight: 'calc(100vh - 180px)',
+                  objectFit: 'contain',
+                  margin: '0 auto',
+                }}
+              />
           </div>
         </div>
       )}
